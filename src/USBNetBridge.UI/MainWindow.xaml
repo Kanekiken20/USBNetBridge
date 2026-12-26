@@ -1,0 +1,452 @@
+<Window x:Class="USBNetBridge.UI.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="clr-namespace:USBNetBridge.UI.Controls"
+        Title="USBNetBridge — Ethernet to USB-C Reverse Tethering"
+        Icon="pack://application:,,,/Assets/AppIcon.ico"
+        Width="1040" Height="760"
+        MinWidth="940" MinHeight="640"
+        WindowStartupLocation="CenterScreen"
+        Background="{StaticResource BgBaseBrush}"
+        Foreground="{StaticResource TextPrimaryBrush}"
+        FontFamily="Segoe UI">
+
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVis" />
+    </Window.Resources>
+
+    <Grid Margin="18,14,18,12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- ROW 0: Header & Live 4-State Status Pill -->
+        <Grid Grid.Row="0" Margin="0,0,0,12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <Image Source="pack://application:,,,/Assets/AppIcon.ico"
+                       Width="34" Height="34"
+                       RenderOptions.BitmapScalingMode="HighQuality"
+                       Margin="0,0,10,0" />
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="USBNetBridge" FontSize="19" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}" />
+                    <TextBlock Text="Ethernet → USB-C Reverse Tethering" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" />
+                </StackPanel>
+            </StackPanel>
+
+            <!-- Live Status Pill (Disconnected | Unauthorized | Connecting | Tethered) -->
+            <Border Grid.Column="1"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    Background="{Binding PrimaryStateBackground}"
+                    BorderBrush="{Binding PrimaryStateBrush}"
+                    BorderThickness="1"
+                    CornerRadius="18"
+                    Padding="14,6"
+                    Margin="16,0">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <Ellipse Width="9" Height="9" Fill="{Binding PrimaryStateBrush}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                    <TextBlock Text="{Binding PrimaryStateLabel}"
+                               FontSize="13" FontWeight="Bold"
+                               Foreground="{Binding PrimaryStateBrush}"
+                               VerticalAlignment="Center" />
+                    <TextBlock Text=" • " Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center" Margin="4,0" />
+                    <TextBlock Text="{Binding StatusSubtitle}"
+                               FontSize="12"
+                               Foreground="{StaticResource TextPrimaryBrush}"
+                               VerticalAlignment="Center"
+                               MaxWidth="320"
+                               TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+            </Border>
+
+            <!-- Header Utility Buttons -->
+            <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                <Button Content="Setup Guide" Style="{StaticResource GhostButtonStyle}" Margin="0,0,8,0" Click="OpenSetupGuide_Click" />
+                <Button Content="Diagnostics" Style="{StaticResource GhostButtonStyle}" Margin="0,0,8,0" Click="OpenDiagnostics_Click" />
+                <Button Content="To Tray" Style="{StaticResource GhostButtonStyle}" Click="MinimizeToTray_Click" ToolTip="Hide to Windows system tray" />
+            </StackPanel>
+        </Grid>
+
+        <!-- ROW 1: First-Run Reminder Banner (Collapsible) -->
+        <Border Grid.Row="1"
+                Visibility="{Binding ShowFirstRunBanner, Converter={StaticResource BoolToVis}}"
+                Background="#0E2438"
+                BorderBrush="#0284C7"
+                BorderThickness="1"
+                CornerRadius="10"
+                Padding="14,10"
+                Margin="0,0,0,10">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel>
+                    <TextBlock Text="First-Run Quick Checklist — Samsung Galaxy A25 5G"
+                               FontSize="13" FontWeight="Bold" Foreground="#38BDF8" />
+                    <TextBlock FontSize="12" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,4,12,0" TextWrapping="Wrap">
+                        <Run Text="1) Enable " /><Run Text="USB Debugging" FontWeight="SemiBold" /><Run Text=" on your phone &amp; tap " /><Run Text="Allow" FontWeight="SemiBold" /><Run Text=" on the RSA prompt.   " />
+                        <Run Text="2) Tap " /><Run Text="OK" FontWeight="SemiBold" /><Run Text=" on Android's one-time VPN prompt after clicking Start.   " />
+                        <Run Text="3) Turn " /><Run Text="Phone Wi-Fi OFF" FontWeight="SemiBold" /><Run Text=" so 100% of traffic uses your laptop's Ethernet." />
+                    </TextBlock>
+                </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Content="Full Guide" Style="{StaticResource GhostButtonStyle}" Margin="0,0,8,0" Click="OpenSetupGuide_Click" />
+                    <Button Content="Got it" Style="{StaticResource SecondaryButtonStyle}" Padding="12,5" Command="{Binding DismissFirstRunCommand}" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- ROW 2: Contextual Alert Banner -->
+        <Border Grid.Row="2"
+                Visibility="{Binding HasAlert, Converter={StaticResource BoolToVis}}"
+                Background="{Binding AlertBackgroundBrush}"
+                BorderBrush="{Binding AlertBorderBrush}"
+                BorderThickness="1"
+                CornerRadius="10"
+                Padding="14,9"
+                Margin="0,0,0,10">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel>
+                    <TextBlock Text="{Binding AlertTitle}" FontSize="13" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}" />
+                    <TextBlock Text="{Binding AlertBody}" FontSize="12" Foreground="{StaticResource TextPrimaryBrush}" TextWrapping="Wrap" Margin="0,2,12,0" />
+                </StackPanel>
+                <Button Grid.Column="1" Content="Dismiss" Style="{StaticResource GhostButtonStyle}" VerticalAlignment="Center" Command="{Binding DismissAlertCommand}" />
+            </Grid>
+        </Border>
+
+        <!-- ROW 3: Primary Controls Bar (Start/Stop, Reconnect Tunnel, Install/Update APK + Settings) -->
+        <Border Grid.Row="3" Style="{StaticResource CardBorderStyle}" Padding="14,11" Margin="0,0,0,12">
+            <StackPanel>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <!-- 3 Required Action Buttons -->
+                    <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button Content="{Binding StartStopButtonText}"
+                                Background="{Binding StartStopButtonBrush}"
+                                Style="{StaticResource PrimaryButtonStyle}"
+                                Command="{Binding ToggleStartStopCommand}"
+                                MinWidth="148"
+                                Padding="16,9"
+                                Margin="0,0,8,0" />
+                        <Button Content="Reconnect Tunnel"
+                                Style="{StaticResource SecondaryButtonStyle}"
+                                Command="{Binding ReconnectCommand}"
+                                Padding="12,9"
+                                Margin="0,0,8,0" />
+                        <Button Content="{Binding InstallApkButtonText}"
+                                Style="{StaticResource SecondaryButtonStyle}"
+                                Padding="12,9"
+                                Command="{Binding InstallApkCommand}" />
+                    </StackPanel>
+
+                    <!-- DNS Selector -->
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock Text="DNS:" VerticalAlignment="Center" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,8,0" />
+                        <ComboBox Style="{StaticResource DarkComboBoxStyle}"
+                                  ItemsSource="{Binding DnsPresets}"
+                                  SelectedItem="{Binding SelectedDnsPreset, Mode=TwoWay}"
+                                  DisplayMemberPath="DisplayName"
+                                  Width="178" />
+                    </StackPanel>
+                </Grid>
+
+                <Border Height="1" Background="{StaticResource BorderSubtleBrush}" Opacity="0.6" Margin="0,10,0,9" />
+
+                <!-- Automation & Guard Toggles -->
+                <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <CheckBox Content="Start with Windows"
+                              Style="{StaticResource ToggleSwitchStyle}"
+                              IsChecked="{Binding StartWithWindows, Mode=TwoWay}"
+                              ToolTip="Launch USBNetBridge automatically in the system tray when Windows starts"
+                              Margin="0,0,22,0" />
+                    <CheckBox Content="Auto-Start on Plug-In"
+                              Style="{StaticResource ToggleSwitchStyle}"
+                              IsChecked="{Binding AutoStartOnPlugIn, Mode=TwoWay}"
+                              ToolTip="Automatically and persistently start reverse tethering whenever an authorized phone with gnirehtet.apk is connected"
+                              Margin="0,0,22,0" />
+                    <CheckBox Content="Auto-Reconnect"
+                              Style="{StaticResource ToggleSwitchStyle}"
+                              IsChecked="{Binding AutoReconnect, Mode=TwoWay}"
+                              ToolTip="Automatically restore the reverse tunnel if the USB cable or VPN drops"
+                              Margin="0,0,22,0" />
+                    <CheckBox Content="Strict Ethernet"
+                              Style="{StaticResource ToggleSwitchStyle}"
+                              IsChecked="{Binding StrictEthernetOnly, Mode=TwoWay}"
+                              ToolTip="Immediately pause tunnel if Ethernet drops or Windows switches default route to Wi-Fi" />
+                </WrapPanel>
+            </StackPanel>
+        </Border>
+
+        <!-- ROW 4: Main Telemetry Grid (Ethernet + Phone Cards on top, Live Speed + Sparkline below) -->
+        <ScrollViewer Grid.Row="4" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Margin="0,0,0,10">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <!-- Top Two Cards -->
+            <Grid Grid.Row="0" Margin="0,0,0,12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="12" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <!-- Card A: Laptop Ethernet Upstream -->
+                <Border Grid.Column="0" Style="{StaticResource CardBorderStyle}">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+
+                        <Grid Grid.Row="0">
+                            <TextBlock Text="LAPTOP ETHERNET UPSTREAM" FontSize="11" FontWeight="Bold" Foreground="{StaticResource TextMutedBrush}" />
+                            <Border HorizontalAlignment="Right"
+                                    Background="{Binding EthernetBadgeBackground}"
+                                    CornerRadius="9"
+                                    Padding="9,3">
+                                <TextBlock Text="{Binding EthernetBadgeText}" FontSize="11" FontWeight="Bold" Foreground="{Binding EthernetBadgeBrush}" />
+                            </Border>
+                        </Grid>
+
+                        <TextBlock Grid.Row="1" Text="{Binding EthernetTitle}" FontSize="16" FontWeight="Bold" Margin="0,6,0,2" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Grid.Row="2" Text="{Binding EthernetDescription}" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" TextTrimming="CharacterEllipsis" />
+
+                        <Border Grid.Row="3" Background="{StaticResource BgInputBrush}" CornerRadius="8" Padding="10,7" Margin="0,10,0,8">
+                            <StackPanel>
+                                <TextBlock Text="{Binding EthernetDetailsLine}" FontSize="12" FontFamily="Consolas" Foreground="{StaticResource TextPrimaryBrush}" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Text="{Binding EthernetDnsLine}" FontSize="11.5" FontFamily="Consolas" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
+                        </Border>
+
+                        <Grid Grid.Row="4">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="{Binding EthernetHintText}" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                            <Button Grid.Column="1"
+                                    Content="Lock Ethernet Priority"
+                                    Style="{StaticResource GhostButtonStyle}"
+                                    Visibility="{Binding ShowEthernetPriorityAction, Converter={StaticResource BoolToVis}}"
+                                    Command="{Binding PrioritizeEthernetCommand}"
+                                    Margin="8,0,0,0"
+                                    VerticalAlignment="Center" />
+                        </Grid>
+                    </Grid>
+                </Border>
+
+                <!-- Card B: USB-C Phone -->
+                <Border Grid.Column="2" Style="{StaticResource CardBorderStyle}">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+
+                        <Grid Grid.Row="0">
+                            <TextBlock Text="USB-C PHONE DEVICE" FontSize="11" FontWeight="Bold" Foreground="{StaticResource TextMutedBrush}" />
+                            <Border HorizontalAlignment="Right"
+                                    Background="{Binding PhoneBadgeBackground}"
+                                    CornerRadius="9"
+                                    Padding="9,3">
+                                <TextBlock Text="{Binding PhoneBadgeText}" FontSize="11" FontWeight="Bold" Foreground="{Binding PhoneBadgeBrush}" />
+                            </Border>
+                        </Grid>
+
+                        <TextBlock Grid.Row="1" Text="{Binding PhoneTitle}" FontSize="16" FontWeight="Bold" Margin="0,6,0,2" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Grid.Row="2" Text="{Binding PhoneSubtitle}" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" TextTrimming="CharacterEllipsis" />
+
+                        <Border Grid.Row="3" Background="{StaticResource BgInputBrush}" CornerRadius="8" Padding="10,7" Margin="0,10,0,8">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock Text="{Binding PhoneDriverStatus}" FontSize="11.5" Foreground="{StaticResource TextPrimaryBrush}" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="{Binding PhoneDozeStatus}" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="1">
+                                    <TextBlock Text="{Binding PhoneApkStatus}" FontSize="11.5" Foreground="{StaticResource TextPrimaryBrush}" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="Transport: ADB Reverse + Rust Relay" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+
+                        <TextBlock Grid.Row="4" Text="{Binding PhoneHintText}" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" />
+                    </Grid>
+                </Border>
+            </Grid>
+
+            <!-- Bottom Full-Width Live Speed & Sparkline Card -->
+            <Border Grid.Row="1" Style="{StaticResource CardBorderStyle}" MinHeight="162">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="245" />
+                        <ColumnDefinition Width="16" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <!-- Numeric Telemetry Readouts -->
+                    <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                        <TextBlock Text="PHONE TUNNEL THROUGHPUT" FontSize="11" FontWeight="Bold" Foreground="{StaticResource TextMutedBrush}" Margin="0,0,0,6" />
+
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Bottom">
+                            <TextBlock Text="↓" FontSize="22" FontWeight="Bold" Foreground="#38BDF8" VerticalAlignment="Bottom" Margin="0,0,6,2" />
+                            <TextBlock Text="{Binding DownloadSpeedText}" FontSize="30" FontWeight="Bold" Foreground="#38BDF8" FontFamily="Consolas" />
+                            <TextBlock Text="Mbps" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Bottom" Margin="6,0,0,5" />
+                        </StackPanel>
+
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Bottom" Margin="0,2,0,8">
+                            <TextBlock Text="↑" FontSize="16" FontWeight="Bold" Foreground="#A78BFA" VerticalAlignment="Bottom" Margin="0,0,6,1" />
+                            <TextBlock Text="{Binding UploadSpeedText}" FontSize="20" FontWeight="Bold" Foreground="#A78BFA" FontFamily="Consolas" />
+                            <TextBlock Text="Mbps" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Bottom" Margin="6,0,0,3" />
+                        </StackPanel>
+
+                        <TextBlock Text="{Binding PeakDownloadText}" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" />
+                        <TextBlock Text="{Binding SessionTransferText}" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,2,0,0" />
+                        <TextBlock Text="{Binding UptimeText}" FontSize="11.5" Foreground="{StaticResource TextMutedBrush}" Margin="0,2,0,0" />
+                    </StackPanel>
+
+                    <Border Grid.Column="1" Width="1" Background="{StaticResource BorderSubtleBrush}" HorizontalAlignment="Center" Margin="0,4" />
+
+                    <!-- 60s Dual-Series Sparkline -->
+                    <Border Grid.Column="2" Background="{StaticResource BgInputBrush}" CornerRadius="8" Padding="10,8">
+                        <controls:SpeedSparklineControl x:Name="Sparkline" MinHeight="128" />
+                    </Border>
+                </Grid>
+            </Border>
+        </Grid>
+        </ScrollViewer>
+
+        <!-- ROW 5: Collapsible Live Log Console -->
+        <Border Grid.Row="5" Style="{StaticResource CardBorderStyle}" Padding="12,8" Margin="0,0,0,10">
+            <StackPanel>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <Button Grid.Column="0"
+                            Command="{Binding ToggleLogsCommand}"
+                            Background="Transparent"
+                            BorderThickness="0"
+                            Cursor="Hand"
+                            Padding="0">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding LogsToggleChevron}" FontSize="14" Foreground="#38BDF8" Margin="0,0,6,0" VerticalAlignment="Center" />
+                            <TextBlock Text="Live Activity Log" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" VerticalAlignment="Center" />
+                            <Border Background="{StaticResource BgElevatedBrush}" CornerRadius="8" Padding="7,1" Margin="8,0,0,0" VerticalAlignment="Center">
+                                <TextBlock Text="{Binding TotalLogCount}" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" />
+                            </Border>
+                        </StackPanel>
+                    </Button>
+
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                        <CheckBox Content="Warnings/Errors only"
+                                  IsChecked="{Binding WarningsOnlyLogs, Mode=TwoWay}"
+                                  Foreground="{StaticResource TextSecondaryBrush}"
+                                  FontSize="11.5"
+                                  VerticalAlignment="Center"
+                                  Margin="0,0,12,0"
+                                  Visibility="{Binding LogsExpanded, Converter={StaticResource BoolToVis}}" />
+                        <Button Content="Copy" Style="{StaticResource GhostButtonStyle}" Padding="9,3" Margin="0,0,6,0"
+                                Command="{Binding CopyLogsCommand}"
+                                Visibility="{Binding LogsExpanded, Converter={StaticResource BoolToVis}}" />
+                        <Button Content="Clear" Style="{StaticResource GhostButtonStyle}" Padding="9,3"
+                                Command="{Binding ClearLogsCommand}"
+                                Visibility="{Binding LogsExpanded, Converter={StaticResource BoolToVis}}" />
+                    </StackPanel>
+                </Grid>
+
+                <Border Visibility="{Binding LogsExpanded, Converter={StaticResource BoolToVis}}"
+                        Background="#070B14"
+                        BorderBrush="{StaticResource BorderSubtleBrush}"
+                        BorderThickness="1"
+                        CornerRadius="8"
+                        Margin="0,8,0,0"
+                        Height="150">
+                    <ListBox x:Name="LogListBox"
+                             ItemsSource="{Binding VisibleLogs}"
+                             Background="Transparent"
+                             BorderThickness="0"
+                             Padding="6,4"
+                             ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                             VirtualizingPanel.IsVirtualizing="True">
+                        <ListBox.ItemContainerStyle>
+                            <Style TargetType="ListBoxItem">
+                                <Setter Property="Padding" Value="2,1" />
+                                <Setter Property="Background" Value="Transparent" />
+                                <Setter Property="BorderThickness" Value="0" />
+                                <Setter Property="Focusable" Value="False" />
+                            </Style>
+                        </ListBox.ItemContainerStyle>
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock FontFamily="Consolas" FontSize="11.5" TextWrapping="NoWrap">
+                                    <Run Text="{Binding TimestampText, Mode=OneWay}" Foreground="#475569" />
+                                    <Run Text=" [" Foreground="#475569" /><Run Text="{Binding LevelTag, Mode=OneWay}" Foreground="{Binding LevelBrush, Mode=OneWay}" FontWeight="Bold" /><Run Text="] " Foreground="#475569" />
+                                    <Run Text="{Binding Source, Mode=OneWay}" Foreground="#38BDF8" />
+                                    <Run Text=": " Foreground="#475569" />
+                                    <Run Text="{Binding Message, Mode=OneWay}" Foreground="{Binding LevelBrush, Mode=OneWay}" />
+                                </TextBlock>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </Border>
+            </StackPanel>
+        </Border>
+
+        <!-- ROW 6: Footer Status & Clean Exit -->
+        <Grid Grid.Row="6">
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <TextBlock Text="{Binding BinariesSummary}" FontSize="11.5" Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center" />
+                <Button Content="Verify / Download /bin"
+                        Style="{StaticResource GhostButtonStyle}"
+                        Padding="8,3"
+                        Margin="10,0,0,0"
+                        Command="{Binding EnsureBinariesCommand}" />
+            </StackPanel>
+
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                <Button Content="Exit (Clean Shutdown)"
+                        Style="{StaticResource GhostButtonStyle}"
+                        Padding="11,4"
+                        Click="ExitCleanly_Click" />
+            </StackPanel>
+        </Grid>
+    </Grid>
+</Window>

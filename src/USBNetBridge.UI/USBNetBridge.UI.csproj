@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <AssemblyName>USBNetBridge</AssemblyName>
+    <RootNamespace>USBNetBridge.UI</RootNamespace>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\AppIcon.ico</ApplicationIcon>
+    <Version>1.0.0</Version>
+    <Product>USBNetBridge</Product>
+    <Description>Ethernet to USB-C Reverse Tethering Desktop Application for Android</Description>
+    <RestorePackagesPath>$(MSBuildThisFileDirectory)..\..\tools\nuget-empty</RestorePackagesPath>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\USBNetBridge.Engine\USBNetBridge.Engine.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\AppIcon.ico" />
+  </ItemGroup>
+
+</Project>
