@@ -1,0 +1,35 @@
+name: Build and Test
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  build-and-test:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Prepare local restore directory
+        shell: pwsh
+        run: New-Item -ItemType Directory -Force -Path tools/nuget-empty | Out-Null
+
+      - name: Build Engine, CLI, and Desktop UI
+        shell: pwsh
+        run: |
+          dotnet build src/USBNetBridge.Engine/USBNetBridge.Engine.csproj -c Release
+          dotnet build src/USBNetBridge.Engine.Cli/USBNetBridge.Engine.Cli.csproj -c Release
+          dotnet build src/USBNetBridge.UI/USBNetBridge.UI.csproj -c Release
+
+      - name: Run automated test suite
+        shell: pwsh
+        run: dotnet run --project tests/USBNetBridge.Tests/USBNetBridge.Tests.csproj -c Release
