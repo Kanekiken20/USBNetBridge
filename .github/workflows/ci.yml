@@ -30,6 +30,6 @@ jobs:
           dotnet build src/USBNetBridge.Engine.Cli/USBNetBridge.Engine.Cli.csproj -c Release
           dotnet build src/USBNetBridge.UI/USBNetBridge.UI.csproj -c Release
 
-      - name: Run automated test suite
+      - name: Run automated test suite (CI mode)
         shell: pwsh
-        run: dotnet run --project tests/USBNetBridge.Tests/USBNetBridge.Tests.csproj -c Release
+        run: dotnet run --project tests/USBNetBridge.Tests/USBNetBridge.Tests.csproj -c Release -- --ci
