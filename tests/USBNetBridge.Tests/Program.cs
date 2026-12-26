@@ -21,25 +21,35 @@ internal static class Program
     private static int _passed;
     private static int _failed;
 
-    public static async Task<int> Main()
+    public static async Task<int> Main(string[] args)
     {
-        Console.WriteLine("=== USBNetBridge Engine Automated Verification & Benchmark Suite ===");
+        bool ciMode = Array.Exists(args, a => string.Equals(a, "--ci", StringComparison.OrdinalIgnoreCase));
+        Console.WriteLine($"=== USBNetBridge Engine Automated Verification & Benchmark Suite {(ciMode ? "(CI Mode)" : "(Full Local Mode)")} ===");
         var paths = BridgeEngineFactory.ResolveDefaultPaths();
         Console.WriteLine($"BinDir:   {paths.BinDir}");
         Console.WriteLine($"StateDir: {paths.StateDir}");
         Console.WriteLine($"Elevated: {EthernetGuardService.IsElevated()}");
         Console.WriteLine();
 
-        await RunTestAsync("1. Bundled Binaries & SHA-256 Manifest", () => TestBinariesManifest(paths.BinDir));
-        await RunTestAsync("2. Ethernet Discovery, Route Proof & IPv4 DNS Filtering", () => TestEthernetDiscovery(paths.StateDir));
-        await RunTestAsync("3. Ethernet Metric Lock/Restore & Crash Recovery (store=active)", () => TestMetricLockAndCrashRecovery());
+        if (!ciMode)
+        {
+            await RunTestAsync("1. Bundled Binaries & SHA-256 Manifest", () => TestBinariesManifest(paths.BinDir));
+            await RunTestAsync("2. Ethernet Discovery, Route Proof & IPv4 DNS Filtering", () => TestEthernetDiscovery(paths.StateDir));
+            await RunTestAsync("3. Ethernet Metric Lock/Restore & Crash Recovery (store=active)", () => TestMetricLockAndCrashRecovery());
+        }
         await RunTestAsync("4. TelemetryProxy 64 MB Loopback Throughput Benchmark (>=1000 Mbps, 0 byte diff)", TestLoopbackBenchmark64MB);
         await RunTestAsync("5. TelemetryProxy Dynamic Port Fallback & Half-Close FIN", TestProxyFallbackAndHalfClose);
-        await RunTestAsync("6. Windows Firewall Idempotency & Clean Removal", () => TestFirewallIdempotency(paths.BinDir));
-        await RunTestAsync("7. Windows Job Object Zero-Orphan Enforcement (gnirehtet.exe)", () => TestJobObjectOrphanKill(paths.BinDir));
-        await RunTestAsync("8. Zero-WMI Samsung Driver & Apple iOS Detector", TestDriverDetector);
+        if (!ciMode)
+        {
+            await RunTestAsync("6. Windows Firewall Idempotency & Clean Removal", () => TestFirewallIdempotency(paths.BinDir));
+            await RunTestAsync("7. Windows Job Object Zero-Orphan Enforcement (gnirehtet.exe)", () => TestJobObjectOrphanKill(paths.BinDir));
+            await RunTestAsync("8. Zero-WMI Samsung Driver & Apple iOS Detector", TestDriverDetector);
+        }
         await RunTestAsync("9. ADB Device Output & Track-Devices Parser", TestAdbParsers);
-        await RunTestAsync("10. BridgeEngine Lifecycle & <=3.0s Zero-Orphan Teardown", () => TestEngineLifecycleAndTeardown(paths));
+        if (!ciMode)
+        {
+            await RunTestAsync("10. BridgeEngine Lifecycle & <=3.0s Zero-Orphan Teardown", () => TestEngineLifecycleAndTeardown(paths));
+        }
         await RunTestAsync("11. AutoStartOnPlugIn Persistent Retry & Manual-Stop Reset on Unplug", TestAutoStartPersistentRetryAndUnplugReset);
         await RunTestAsync("12. StartupService Windows HKCU Run Registry Behavior", TestStartupServiceRegistry);
         await RunTestAsync("13. AdbService INSTALL_FAILED_UPDATE_INCOMPATIBLE Seamless Upgrade & Version Parser", TestAdbIncompatibleUpgradeAndVersionParser);
