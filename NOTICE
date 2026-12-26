@@ -1,0 +1,24 @@
+USBNetBridge
+Copyright (c) 2026 Ziyad Anwar
+
+This project's Windows desktop application, engine, CLI, tests, and build scripts
+are licensed under the MIT License (see LICENSE).
+
+Third-Party Open-Source Software Notices:
+
+1. Genymobile/gnirehtet (v2.5.1)
+   Copyright (C) 2017 Genymobile
+   Licensed under the Apache License, Version 2.0 (the "License");
+   you may not use this component except in compliance with the License.
+   You may obtain a copy of the License at:
+       http://www.apache.org/licenses/LICENSE-2.0
+   Source: https://github.com/Genymobile/gnirehtet
+
+   USBNetBridge integrates the official Rust gnirehtet relay binary and includes
+   build tooling (`android/build-apk.ps1`) for a modified `gnirehtet` Android APK
+   (`2.5.1-autostop`) that preserves the upstream Apache License 2.0.
+
+2. Android SDK Platform Tools (`adb`)
+   Provided by Google LLC under the Android SDK License Terms.
+   Downloaded and verified by SHA-256 checksum at setup time; not redistributed
+   in source control.

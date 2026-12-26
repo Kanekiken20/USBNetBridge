@@ -1,0 +1,20 @@
+# .NET build artifacts
+bin/
+obj/
+dist/
+*.user
+*.suo
+*.vs/
+
+# Downloaded toolchains & external binaries
+tools/
+
+# Android build outputs & signing keystores (never commit keys)
+android/build/
+android/out/
+android/keystore/
+android/src/
+android/*.zip
+*.apk
+*.jks
+*.keystore
