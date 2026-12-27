@@ -1,10 +1,14 @@
-name: Build and Test
+name: Windows CI
 
 on:
   push:
     branches: [ main ]
   pull_request:
     branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   build-and-test:
@@ -33,3 +37,36 @@ jobs:
       - name: Run automated test suite (CI mode)
         shell: pwsh
         run: dotnet run --project tests/USBNetBridge.Tests/USBNetBridge.Tests.csproj -c Release -- --ci
+
+      - name: Package Release archive and SHA-256 checksums
+        if: github.event_name != 'pull_request'
+        shell: pwsh
+        run: |
+          $stage = Join-Path $env:RUNNER_TEMP 'USBNetBridge-win-x64'
+          New-Item -ItemType Directory -Force -Path $stage | Out-Null
+          dotnet publish src/USBNetBridge.UI/USBNetBridge.UI.csproj -c Release -o $stage --no-self-contained
+          dotnet publish src/USBNetBridge.Engine.Cli/USBNetBridge.Engine.Cli.csproj -c Release -o $stage --no-self-contained
+          Copy-Item LICENSE, NOTICE, README.md -Destination $stage
+          Compress-Archive -Path "$stage\*" -DestinationPath "USBNetBridge-win-x64.zip" -Force
+          $hash = (Get-FileHash "USBNetBridge-win-x64.zip" -Algorithm SHA256).Hash.ToLower()
+          "$hash  USBNetBridge-win-x64.zip" | Out-File -FilePath "SHA256SUMS.txt" -Encoding ascii
+
+      - name: Upload build artifact
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: USBNetBridge-win-x64
+          path: |
+            USBNetBridge-win-x64.zip
+            SHA256SUMS.txt
+
+      - name: Publish latest GitHub Release
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release delete latest --yes 2>$null
+          gh release create latest USBNetBridge-win-x64.zip SHA256SUMS.txt `
+            --title "USBNetBridge (Latest Windows x64)" `
+            --notes "Automated .NET 8 Release build verified by Windows CI, with SHA-256 checksums." `
+            --latest
