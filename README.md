@@ -1,5 +1,7 @@
 # USBNetBridge
 
+[![Build and Test](https://github.com/Kanekiken20/USBNetBridge/actions/workflows/ci.yml/badge.svg)](https://github.com/Kanekiken20/USBNetBridge/actions/workflows/ci.yml)
+
 Native Windows 10/11 (.NET 8 WPF) desktop application and headless CLI for sharing a PC's wired **Ethernet** connection with an **Android** device over **USB Type-C** reverse tethering — zero root, deterministic teardown, and strict Ethernet-only routing.
 
 ## Runtime Architecture
@@ -9,7 +11,7 @@ flowchart LR
     A[Android Apps] --> B[Android VpnService<br/>gnirehtet 2.5.1-autostop]
     B --> C[ADB USB-C Reverse Tunnel]
     C --> D[In-Process Loopback Proxy<br/>127.0.0.1 Telemetry]
-    D --> E[Rust gnirehtet Relay<br/>Windows Job Object]
+    D --> E[Upstream gnirehtet Relay<br/>Windows Job Object]
     E --> F[Host Ethernet NIC<br/>Routing Guard]
 ```
 
@@ -17,10 +19,10 @@ flowchart LR
 
 - **Orchestrator** — [`BridgeEngine.cs`](src/USBNetBridge.Engine/BridgeEngine.cs) coordinates ADB device discovery, APK readiness, tunnel lifecycle, and telemetry updates behind [`IBridgeEngine.cs`](src/USBNetBridge.Engine/Contracts/IBridgeEngine.cs).
 - **Ethernet-Only Routing Guard** — [`EthernetGuardService.cs`](src/USBNetBridge.Engine/Services/EthernetGuardService.cs) inspects the active wired NIC, IPv4 gateway, and Windows default route. Strict mode pauses the tunnel if Ethernet drops or routing falls back to Wi-Fi; optional session-scoped (`store=active`) metric locking prioritizes Ethernet and restores original interface metrics on teardown.
-- **In-Process Loopback Telemetry Proxy** — [`TelemetryProxyService.cs`](src/USBNetBridge.Engine/Services/TelemetryProxyService.cs) proxies `127.0.0.1` traffic between ADB and the Rust relay to compute live `↓ / ↑ Mbps`, peak throughput, session totals, and 60-second sparkline samples without external packet-capture drivers.
+- **In-Process Loopback Telemetry Proxy** — [`TelemetryProxyService.cs`](src/USBNetBridge.Engine/Services/TelemetryProxyService.cs) proxies `127.0.0.1` traffic between ADB and the upstream `gnirehtet` relay to compute live `↓ / ↑ Mbps`, peak throughput, session totals, and 60-second sparkline samples without external packet-capture drivers.
 - **Deterministic Zero-Orphan Teardown** — [`JobObjectManager.cs`](src/USBNetBridge.Engine/Services/JobObjectManager.cs) binds managed `adb.exe` and `gnirehtet.exe` processes to a Windows Job Object (`JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`), paired with ordered cleanup (`STOP` intent → `adb reverse --remove` → relay/ADB shutdown → metric restore).
-- **Auto-Start & SHA-256 Provisioning** — [`AutoStartController.cs`](src/USBNetBridge.Engine/Services/AutoStartController.cs) retries plug-in tethering across boot-time NIC delays; [`BinaryProvisionerService.cs`](src/USBNetBridge.Engine/Services/BinaryProvisionerService.cs) downloads and SHA-256 verifies official Android Platform Tools and Rust `gnirehtet` v2.5.1 from upstream releases.
-- **Diagnostics & Automated Tests** — [`DiagnosticsService.cs`](src/USBNetBridge.Engine/Services/DiagnosticsService.cs) checks Ethernet route, binaries, Samsung driver, ADB daemon, and local loopback throughput; [`tests/USBNetBridge.Tests/Program.cs`](tests/USBNetBridge.Tests/Program.cs) runs unit and integration tests for retry gating, proxy telemetry, diagnostics, and startup registry sync.
+- **Auto-Start & SHA-256 Provisioning** — [`AutoStartController.cs`](src/USBNetBridge.Engine/Services/AutoStartController.cs) retries plug-in tethering across boot-time NIC delays; [`BinaryProvisionerService.cs`](src/USBNetBridge.Engine/Services/BinaryProvisionerService.cs) downloads and SHA-256 verifies official Android Platform Tools and `gnirehtet` v2.5.1 from upstream releases.
+- **Diagnostics & Automated Tests** — [`DiagnosticsService.cs`](src/USBNetBridge.Engine/Services/DiagnosticsService.cs) checks Ethernet route, binaries, Samsung driver, ADB daemon, and local loopback throughput; [`tests/USBNetBridge.Tests/Program.cs`](tests/USBNetBridge.Tests/Program.cs) runs unit and integration tests (`--ci` for hosted runners, full suite locally).
 
 ## Repository Layout
 
@@ -40,8 +42,8 @@ flowchart LR
 dotnet build src/USBNetBridge.Engine/USBNetBridge.Engine.csproj -c Release
 dotnet build src/USBNetBridge.UI/USBNetBridge.UI.csproj -c Release
 
-# 2. Run automated tests
-dotnet run --project tests/USBNetBridge.Tests/USBNetBridge.Tests.csproj -c Release
+# 2. Run automated tests (hardware-independent CI suite)
+dotnet run --project tests/USBNetBridge.Tests/USBNetBridge.Tests.csproj -c Release -- --ci
 
 # Or stage a full standalone distribution with SHA-256 verified upstream tools:
 .\scripts\setup-tools.ps1
@@ -51,4 +53,4 @@ dotnet run --project tests/USBNetBridge.Tests/USBNetBridge.Tests.csproj -c Relea
 ## Licensing
 
 - **USBNetBridge** (`src/`, `tests/`, `scripts/`, `android/build-apk.ps1`) is licensed under the **MIT License** — see [`LICENSE`](LICENSE).
-- **Genymobile/gnirehtet** (upstream Rust relay and Android VPN companion) is licensed under the **Apache License 2.0** — see [`NOTICE`](NOTICE).
+- **Genymobile/gnirehtet** (upstream relay and Android VPN companion) is licensed under the **Apache License 2.0** — see [`NOTICE`](NOTICE).
